@@ -1,0 +1,306 @@
+import matplotlib.pyplot as plt
+import numpy as np
+import pandas as pd
+
+# Data - Energy Consumption vs. Number of Tasks
+protocols = ['[23]', '[25]', '[27]', '[43]', '[44]', '[45]', 'Proposed']
+
+# Number of Tasks (assuming x-axis from 10 to 100 tasks with step 10)
+num_tasks = [10, 20, 30, 40, 50, 60, 70, 80, 90, 100]
+
+# Energy consumption data for each protocol (in energy units)
+energy_data = {
+    '[23]': [10, 15, 20, 25, 30, 35, 40, 45, 50, 55],
+    '[25]': [25, 30, 35, 40, 40, 45, 45, 50, 55, 65],
+    '[27]': [30, 35, 40, 40, 40, 45, 50, 50, 55, 60],
+    '[43]': [31, 32, 46, 45, 31, 10, 15, 20, 25, 35],
+    '[44]': [15, 10, 25, 30, 25, 20, 15, 10, 10, 15],
+    '[45]': [10, 10, 15, 20, 25, 30, 30, 25, 20, 20],
+    'Proposed': [5, 5, 10, 15, 20, 10, 15, 10, 15, 10]
+}
+
+# Create main figure with 2 subplots
+fig, (ax1, ax2) = plt.subplots(1, 2, figsize=(16, 6))
+
+# Color scheme
+colors = ['blue', 'green', 'red', 'purple', 'orange', 'brown', 'magenta']
+line_styles = ['-', '--', '-.', ':', '-', '--', '-']
+markers = ['o', 's', '^', 'D', 'v', '>', 'p']
+line_widths = [2, 2, 2, 2, 2, 2, 3]  # Thicker line for proposed
+
+# Plot 1: All protocols with lines and markers
+for i, protocol in enumerate(protocols):
+    ax1.plot(num_tasks, energy_data[protocol],
+             label=protocol,
+             color=colors[i],
+             linestyle=line_styles[i],
+             marker=markers[i],
+             markersize=8,
+             linewidth=line_widths[i],
+             markeredgecolor='black',
+             markeredgewidth=1,
+             alpha=0.9)
+
+ax1.set_xlabel('Number of Tasks', fontsize=12, fontweight='bold')
+ax1.set_ylabel('Energy Consumption (units)', fontsize=12, fontweight='bold')
+ax1.set_title('Energy Consumption vs. Number of Tasks - All Protocols', 
+              fontsize=14, fontweight='bold', pad=15)
+ax1.grid(True, alpha=0.3, linestyle='--')
+ax1.legend(loc='upper left', fontsize=10, frameon=True, shadow=True)
+ax1.set_xlim(5, 105)
+ax1.set_ylim(0, 70)
+
+# Add annotation for proposed protocol efficiency
+ax1.annotate('Proposed: Most Energy Efficient',
+             xy=(num_tasks[5], energy_data['Proposed'][5]),
+             xytext=(60, 40),
+             arrowprops=dict(arrowstyle='->', color='magenta', lw=1.5),
+             fontsize=10,
+             bbox=dict(boxstyle="round,pad=0.3", facecolor="lightgreen", alpha=0.8))
+
+# Plot 2: Proposed vs Others with efficiency gap visualization
+# Calculate min, max, and average of other protocols
+other_data = [energy_data[p] for p in protocols if p != 'Proposed']
+other_min = np.min(other_data, axis=0)
+other_max = np.max(other_data, axis=0)
+other_avg = np.mean(other_data, axis=0)
+
+# Create stacked area for efficiency gap
+ax2.fill_between(num_tasks, 0, other_min, alpha=0.2, color='gray', label='Best of Others')
+ax2.fill_between(num_tasks, other_min, other_avg, alpha=0.3, color='orange', label='Average of Others')
+ax2.fill_between(num_tasks, other_avg, other_max, alpha=0.2, color='red', label='Worst of Others')
+
+# Plot proposed protocol on top
+ax2.plot(num_tasks, energy_data['Proposed'],
+         color='magenta', linewidth=3,
+         marker='o', markersize=8,
+         markeredgecolor='black', markeredgewidth=1,
+         label='Proposed Protocol')
+
+# Fill area showing energy savings
+for i in range(len(num_tasks)-1):
+    if energy_data['Proposed'][i] < other_min[i]:
+        ax2.fill_between(num_tasks[i:i+2], 
+                        energy_data['Proposed'][i:i+2], 
+                        other_min[i:i+2],
+                        color='lightgreen', alpha=0.5)
+
+ax2.set_xlabel('Number of Tasks', fontsize=12, fontweight='bold')
+ax2.set_ylabel('Energy Consumption (units)', fontsize=12, fontweight='bold')
+ax2.set_title('Energy Efficiency: Proposed Protocol vs Others', 
+              fontsize=14, fontweight='bold', pad=15)
+ax2.grid(True, alpha=0.3, linestyle='--')
+ax2.legend(loc='upper left', fontsize=10, frameon=True, shadow=True)
+ax2.set_xlim(5, 105)
+ax2.set_ylim(0, 70)
+
+# Add energy savings annotation
+savings_at_high_load = ((other_min[-1] - energy_data['Proposed'][-1]) / other_min[-1]) * 100
+ax2.annotate(f'Energy Savings: {savings_at_high_load:.0f}%\nvs best competitor',
+             xy=(num_tasks[-1], energy_data['Proposed'][-1]),
+             xytext=(70, 30),
+             arrowprops=dict(arrowstyle='->', color='green', lw=1.5),
+             fontsize=10,
+             bbox=dict(boxstyle="round,pad=0.3", facecolor="lightgreen", alpha=0.8))
+
+plt.tight_layout()
+plt.show()
+
+# Create another figure for detailed analysis
+print("\n" + "="*80)
+print("DETAILED ENERGY EFFICIENCY ANALYSIS")
+print("="*80)
+
+fig2, ((ax3, ax4), (ax5, ax6)) = plt.subplots(2, 2, figsize=(16, 12))
+
+# Plot 3: Total Energy Consumption (area under curve)
+total_energy = []
+for protocol in protocols:
+    total_energy.append(np.sum(energy_data[protocol]))
+
+bars3 = ax3.bar(protocols, total_energy, color=colors, edgecolor='black', alpha=0.8)
+ax3.set_xlabel('Protocols', fontsize=12, fontweight='bold')
+ax3.set_ylabel('Total Energy Consumption', fontsize=12, fontweight='bold')
+ax3.set_title('Total Energy Consumption (Sum over all tasks)', 
+              fontsize=14, fontweight='bold', pad=15)
+ax3.grid(True, alpha=0.3, axis='y')
+
+# Add value labels on bars
+for bar, total in zip(bars3, total_energy):
+    height = bar.get_height()
+    ax3.text(bar.get_x() + bar.get_width()/2., height + 5,
+             f'{total}', ha='center', va='bottom', fontweight='bold')
+
+# Highlight proposed protocol
+bars3[-1].set_hatch('//')
+bars3[-1].set_edgecolor('red')
+
+# Plot 4: Energy Efficiency Ratio (Tasks per Energy Unit)
+efficiency_ratios = []
+for protocol in protocols:
+    avg_energy = np.mean(energy_data[protocol])
+    efficiency = 100 / avg_energy if avg_energy > 0 else 0  # Tasks per 100 energy units
+    efficiency_ratios.append(efficiency)
+
+bars4 = ax4.bar(protocols, efficiency_ratios, color=colors, edgecolor='black', alpha=0.8)
+ax4.set_xlabel('Protocols', fontsize=12, fontweight='bold')
+ax4.set_ylabel('Tasks per 100 Energy Units', fontsize=12, fontweight='bold')
+ax4.set_title('Energy Efficiency (Higher is Better)', 
+              fontsize=14, fontweight='bold', pad=15)
+ax4.grid(True, alpha=0.3, axis='y')
+
+# Add value labels on bars
+for bar, eff in zip(bars4, efficiency_ratios):
+    height = bar.get_height()
+    ax4.text(bar.get_x() + bar.get_width()/2., height + 0.5,
+             f'{eff:.1f}', ha='center', va='bottom', fontweight='bold')
+
+bars4[-1].set_hatch('//')
+bars4[-1].set_edgecolor('red')
+
+# Plot 5: Energy Consumption Patterns (Heatmap-like visualization)
+# Calculate normalized energy consumption
+norm_energy = np.zeros((len(protocols), len(num_tasks)))
+for i, protocol in enumerate(protocols):
+    max_val = max(energy_data[protocol])
+    norm_energy[i, :] = [val/max_val for val in energy_data[protocol]]
+
+im = ax5.imshow(norm_energy, cmap='YlOrRd', aspect='auto', vmin=0, vmax=1)
+ax5.set_xlabel('Number of Tasks (Index)', fontsize=12, fontweight='bold')
+ax5.set_ylabel('Protocols', fontsize=12, fontweight='bold')
+ax5.set_title('Normalized Energy Consumption Pattern', 
+              fontsize=14, fontweight='bold', pad=15)
+ax5.set_xticks(range(len(num_tasks)))
+ax5.set_xticklabels(num_tasks)
+ax5.set_yticks(range(len(protocols)))
+ax5.set_yticklabels(protocols)
+
+# Add colorbar
+cbar = plt.colorbar(im, ax=ax5)
+cbar.set_label('Normalized Energy Consumption', fontsize=11)
+
+# Plot 6: Energy Savings Percentage vs Best Competitor
+savings_percentage = []
+for i in range(len(num_tasks)):
+    proposed_val = energy_data['Proposed'][i]
+    others_vals = [energy_data[p][i] for p in protocols if p != 'Proposed']
+    best_other = min(others_vals)
+    savings = ((best_other - proposed_val) / best_other) * 100 if best_other > 0 else 0
+    savings_percentage.append(savings)
+
+bars6 = ax6.bar(range(len(num_tasks)), savings_percentage, 
+               color=['green' if s > 0 else 'red' for s in savings_percentage],
+               edgecolor='black', alpha=0.8)
+ax6.set_xlabel('Number of Tasks', fontsize=12, fontweight='bold')
+ax6.set_ylabel('Energy Savings (%)', fontsize=12, fontweight='bold')
+ax6.set_title('Proposed Protocol: Energy Savings vs Best Competitor', 
+              fontsize=14, fontweight='bold', pad=15)
+ax6.set_xticks(range(len(num_tasks)))
+ax6.set_xticklabels(num_tasks)
+ax6.grid(True, alpha=0.3, axis='y')
+ax6.axhline(y=0, color='black', linestyle='-', linewidth=1)
+
+# Add value labels
+for i, (bar, savings) in enumerate(zip(bars6, savings_percentage)):
+    height = bar.get_height()
+    ax6.text(bar.get_x() + bar.get_width()/2., height + (1 if height >= 0 else -3),
+             f'{savings:.0f}%', ha='center', va='bottom' if height >= 0 else 'top', 
+             fontweight='bold', fontsize=9)
+
+plt.tight_layout()
+plt.show()
+
+# Display data table
+print("\n" + "="*80)
+print("DATA TABLE: Energy Consumption at Different Task Loads")
+print("="*80)
+print(f"{'Tasks':<8} " + " ".join([f"{p:<12}" for p in protocols]))
+print("-" * 95)
+for i in range(len(num_tasks)):
+    row = f"{num_tasks[i]:<8} "
+    for protocol in protocols:
+        row += f"{energy_data[protocol][i]:<12}"
+    print(row)
+
+# Performance metrics table
+print("\n" + "="*80)
+print("ENERGY EFFICIENCY METRICS SUMMARY")
+print("="*80)
+print(f"{'Protocol':<10} {'Avg Energy':<15} {'Total Energy':<15} {'Max Energy':<15} {'Min Energy':<15} {'Efficiency':<15}")
+print("-" * 85)
+
+for i, protocol in enumerate(protocols):
+    avg_energy = np.mean(energy_data[protocol])
+    total_energy = np.sum(energy_data[protocol])
+    max_energy = np.max(energy_data[protocol])
+    min_energy = np.min(energy_data[protocol])
+    efficiency = 100 / avg_energy if avg_energy > 0 else 0
+    
+    print(f"{protocol:<10} {avg_energy:<15.2f} {total_energy:<15.0f} {max_energy:<15.2f} {min_energy:<15.2f} {efficiency:<15.2f}")
+
+# Detailed analysis
+print("\n" + "="*80)
+print("KEY FINDINGS AND ANALYSIS:")
+print("="*80)
+
+# Calculate improvement metrics
+proposed_avg = np.mean(energy_data['Proposed'])
+others_avg = np.mean([np.mean(energy_data[p]) for p in protocols if p != 'Proposed'])
+improvement_avg = ((others_avg - proposed_avg) / others_avg) * 100
+
+proposed_total = np.sum(energy_data['Proposed'])
+others_total_avg = np.mean([np.sum(energy_data[p]) for p in protocols if p != 'Proposed'])
+improvement_total = ((others_total_avg - proposed_total) / others_total_avg) * 100
+
+print(f"1. AVERAGE ENERGY CONSUMPTION:")
+print(f"   Proposed: {proposed_avg:.2f} units")
+print(f"   Others (average): {others_avg:.2f} units")
+print(f"   Improvement: {improvement_avg:.1f}% reduction")
+
+print(f"\n2. TOTAL ENERGY CONSUMPTION (over all task loads):")
+print(f"   Proposed: {proposed_total} units")
+print(f"   Others (average): {others_total_avg:.0f} units")
+print(f"   Improvement: {improvement_total:.1f}% reduction")
+
+print(f"\n3. CONSISTENCY ANALYSIS:")
+proposed_std = np.std(energy_data['Proposed'])
+others_std_avg = np.mean([np.std(energy_data[p]) for p in protocols if p != 'Proposed'])
+print(f"   Proposed std deviation: {proposed_std:.2f}")
+print(f"   Others avg std deviation: {others_std_avg:.2f}")
+print(f"   {'More consistent' if proposed_std < others_std_avg else 'Less consistent'} than average")
+
+print(f"\n4. PERFORMANCE AT DIFFERENT LOAD LEVELS:")
+print(f"   Low load (10 tasks):")
+low_best = min([energy_data[p][0] for p in protocols])
+low_proposed = energy_data['Proposed'][0]
+print(f"     Best: {low_best} units, Proposed: {low_proposed} units")
+
+print(f"   Medium load (50 tasks):")
+med_best = min([energy_data[p][4] for p in protocols])
+med_proposed = energy_data['Proposed'][4]
+print(f"     Best: {med_best} units, Proposed: {med_proposed} units")
+
+print(f"   High load (100 tasks):")
+high_best = min([energy_data[p][9] for p in protocols])
+high_proposed = energy_data['Proposed'][9]
+print(f"     Best: {high_best} units, Proposed: {high_proposed} units")
+
+print(f"\n5. ENERGY SAVINGS DISTRIBUTION:")
+positive_savings = sum(1 for s in savings_percentage if s > 0)
+print(f"   Proposed protocol performs better than best competitor in {positive_savings}/10 cases")
+print(f"   Average savings when better: {np.mean([s for s in savings_percentage if s > 0]):.1f}%")
+
+print(f"\n6. RECOMMENDATION:")
+if improvement_avg > 20:
+    print(f"   ⭐ EXCELLENT: Proposed protocol shows >20% energy savings on average")
+elif improvement_avg > 10:
+    print(f"   ✓ GOOD: Proposed protocol shows >10% energy savings on average")
+else:
+    print(f"   ∼ MODERATE: Proposed protocol shows modest energy savings")
+
+print(f"\n   The proposed protocol is particularly efficient at task loads of: ")
+best_performances = []
+for i, tasks in enumerate(num_tasks):
+    if energy_data['Proposed'][i] == min([energy_data[p][i] for p in protocols]):
+        best_performances.append(tasks)
+print(f"   {', '.join(map(str, best_performances))} tasks")

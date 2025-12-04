@@ -1,0 +1,175 @@
+import matplotlib.pyplot as plt
+import numpy as np
+
+# Data - Energy Consumption vs. Latency
+protocols = ['[23]', '[25]', '[27]', '[43]', '[44]', '[[45]', 'Proposed']
+
+# Latency values (assuming these are the x-axis values like time, distance, or number of devices)
+latency = [10, 20, 30, 40, 50, 60, 70, 80, 90, 100]
+
+# Energy consumption data for each protocol
+energy_data = {
+    '[23]': [25, 20, 30, 40, 50, 60, 70, 75, 80, 85],
+    '[25]': [15, 25, 30, 35, 40, 45, 50, 55, 60, 70],
+    '[27]': [20, 30, 40, 50, 55, 65, 70, 85, 90, 95],
+    '[43]': [15, 25, 35, 55, 65, 75, 80, 85, 90, 95],
+    '[44]': [15, 25, 30, 35, 40, 45, 50, 55, 60, 70],
+    '[45]': [10, 20, 30, 40, 50, 60, 70, 80, 85, 90],
+    'Proposed': [5, 10, 15, 20, 20, 25, 30, 40, 50, 60]
+}
+
+# Create figure
+plt.figure(figsize=(14, 8))
+
+# Color scheme for different protocols
+colors = ['blue', 'green', 'red', 'purple', 'orange', 'brown', 'magenta']
+line_styles = ['-', '--', '-.', ':', '-', '--', '-']
+markers = ['o', 's', '^', 'D', 'v', '>', 'p']
+
+# Plot each protocol
+for i, protocol in enumerate(protocols):
+    plt.plot(latency, energy_data[protocol], 
+             label=protocol, 
+             color=colors[i],
+             linestyle=line_styles[i],
+             marker=markers[i],
+             markersize=8,
+             linewidth=2.5,
+             markeredgecolor='black',
+             markeredgewidth=1)
+
+# Customize the plot
+plt.xlabel('Latency (units)', fontsize=14, fontweight='bold')
+plt.ylabel('Energy Consumption (units)', fontsize=14, fontweight='bold')
+plt.title('Energy Consumption vs. Latency for Different Protocols', 
+          fontsize=16, fontweight='bold', pad=20)
+
+# Add grid
+plt.grid(True, alpha=0.3, linestyle='--')
+
+# Add legend
+plt.legend(loc='upper left', fontsize=12, frameon=True, shadow=True)
+
+# Set axis limits
+plt.xlim(0, 105)
+plt.ylim(0, 100)
+
+# Add annotation for proposed protocol
+plt.annotate('Proposed: Lowest Energy Consumption', 
+             xy=(latency[5], energy_data['Proposed'][5]), 
+             xytext=(60, 20),
+             arrowprops=dict(arrowstyle='->', color='magenta', lw=1.5),
+             fontsize=11,
+             bbox=dict(boxstyle="round,pad=0.3", facecolor="yellow", alpha=0.8))
+
+plt.tight_layout()
+plt.show()
+
+# Alternative: Scatter plot with trend lines
+print("\n" + "="*80)
+print("ALTERNATIVE: SCATTER PLOT WITH TREND LINES")
+print("="*80)
+
+fig, (ax1, ax2) = plt.subplots(1, 2, figsize=(16, 6))
+
+# Plot 1: All protocols together with transparency
+for i, protocol in enumerate(protocols):
+    ax1.scatter(latency, energy_data[protocol], 
+               label=protocol, 
+               color=colors[i],
+               s=80,
+               alpha=0.7,
+               edgecolors='black',
+               linewidth=1)
+    
+    # Add trend line for each protocol
+    z = np.polyfit(latency, energy_data[protocol], 1)
+    p = np.poly1d(z)
+    ax1.plot(latency, p(latency), 
+            color=colors[i], 
+            alpha=0.5, 
+            linestyle='--',
+            linewidth=1.5)
+
+ax1.set_xlabel('Latency (units)', fontsize=12, fontweight='bold')
+ax1.set_ylabel('Energy Consumption (units)', fontsize=12, fontweight='bold')
+ax1.set_title('Energy Consumption vs. Latency (with Trend Lines)', 
+              fontsize=14, fontweight='bold')
+ax1.grid(True, alpha=0.3)
+ax1.legend(fontsize=10)
+ax1.set_xlim(0, 105)
+ax1.set_ylim(0, 100)
+
+# Plot 2: Comparison of proposed vs others (average)
+ax2.plot(latency, energy_data['Proposed'], 
+        label='Proposed', 
+        color='magenta', 
+        linewidth=3,
+        marker='o',
+        markersize=8)
+
+# Calculate average of other protocols
+other_avg = np.mean([energy_data[p] for p in protocols if p != 'Proposed'], axis=0)
+ax2.plot(latency, other_avg, 
+        label='Average of Other Protocols', 
+        color='red', 
+        linewidth=3,
+        linestyle='--',
+        marker='s',
+        markersize=8)
+
+ax2.fill_between(latency, energy_data['Proposed'], other_avg, 
+                where=(np.array(energy_data['Proposed']) <= np.array(other_avg)),
+                color='lightgreen', alpha=0.3, label='Energy Saving')
+
+ax2.set_xlabel('Latency (units)', fontsize=12, fontweight='bold')
+ax2.set_ylabel('Energy Consumption (units)', fontsize=12, fontweight='bold')
+ax2.set_title('Proposed Protocol vs Average of Others', 
+              fontsize=14, fontweight='bold')
+ax2.grid(True, alpha=0.3)
+ax2.legend(fontsize=10)
+ax2.set_xlim(0, 105)
+ax2.set_ylim(0, 100)
+
+# Add performance improvement annotation
+improvement = ((other_avg[-1] - energy_data['Proposed'][-1]) / other_avg[-1]) * 100
+ax2.annotate(f'Energy Saving: {improvement:.1f}% at max latency', 
+             xy=(latency[-1], (energy_data['Proposed'][-1] + other_avg[-1])/2),
+             xytext=(50, 70),
+             arrowprops=dict(arrowstyle='->', color='green', lw=1.5),
+             fontsize=11,
+             bbox=dict(boxstyle="round,pad=0.3", facecolor="lightgreen", alpha=0.8))
+
+plt.tight_layout()
+plt.show()
+
+# Display data table
+print("\n" + "="*80)
+print("DATA TABLE: Energy Consumption at Different Latency Points")
+print("="*80)
+print(f"{'Latency':<10} " + " ".join([f"{p:<10}" for p in protocols]))
+print("-" * 85)
+for i in range(len(latency)):
+    row = f"{latency[i]:<10} "
+    for protocol in protocols:
+        row += f"{energy_data[protocol][i]:<10}"
+    print(row)
+
+# Summary statistics
+print("\n" + "="*80)
+print("PERFORMANCE SUMMARY:")
+print("="*80)
+print(f"{'Protocol':<10} {'Avg Energy':<15} {'Max Energy':<15} {'Min Energy':<15}")
+print("-" * 55)
+for protocol in protocols:
+    avg_energy = np.mean(energy_data[protocol])
+    max_energy = np.max(energy_data[protocol])
+    min_energy = np.min(energy_data[protocol])
+    print(f"{protocol:<10} {avg_energy:<15.2f} {max_energy:<15.2f} {min_energy:<15.2f}")
+
+# Calculate improvement of proposed protocol
+proposed_avg = np.mean(energy_data['Proposed'])
+others_avg = np.mean([np.mean(energy_data[p]) for p in protocols if p != 'Proposed'])
+improvement_percent = ((others_avg - proposed_avg) / others_avg) * 100
+
+print(f"\nProposed protocol reduces average energy consumption by {improvement_percent:.1f}% compared to others")

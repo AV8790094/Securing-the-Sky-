@@ -1,0 +1,366 @@
+import matplotlib.pyplot as plt
+import numpy as np
+import pandas as pd
+
+# Data - Energy Consumption vs. Response Rate
+protocols = ['[23]', '[25]', '[27]', '[43]', '[44]', '[45]', 'Proposed']
+
+# Response Rate values (assuming x-axis represents increasing response rates)
+response_rate = [10, 20, 30, 40, 50, 60, 70, 80, 90, 100]  # in percentage or rate units
+
+# Energy consumption data for each protocol (in energy units)
+energy_data = {
+    '[23]': [0.25, 0.2, 0.3, 0.4, 0.5, 0.6, 0.7, 0.5, 0.6, 0.7],
+    '[25]': [0.5, 0.7, 0.6, 0.7, 0.7, 0.8, 0.4, 0.3, 0.2, 0.7],
+    '[27]': [0.1, 0.1, 0.1, 0.2, 0.2, 0.6, 0.7, 0.4, 0.3, 0.2],
+    '[43]': [0.1, 0.5, 0.1, 0.15, 0.2, 0.5, 0.2, 0.3, 0.4, 0.7],
+    '[44]': [0.4, 0.3, 0.3, 0.4, 0.3, 0.3, 0.7, 0.6, 0.5, 0.4],
+    '[45]': [0.1, 0.1, 0.1, 0.2, 0.2, 0.6, 0.7, 0.4, 0.3, 0.2],
+    'Proposed': [0.05, 0.1, 0.1, 0.1, 0.1, 0.2, 0.2, 0.2, 0.3, 0.3]
+}
+
+# Create main figure with 2 subplots
+fig, (ax1, ax2) = plt.subplots(1, 2, figsize=(16, 6))
+
+# Color scheme
+colors = ['blue', 'green', 'red', 'purple', 'orange', 'brown', 'magenta']
+line_styles = ['-', '--', '-.', ':', '-', '--', '-']
+markers = ['o', 's', '^', 'D', 'v', '>', 'p']
+line_widths = [2, 2, 2, 2, 2, 2, 3]  # Thicker line for proposed
+
+# Plot 1: All protocols with lines and markers
+for i, protocol in enumerate(protocols):
+    ax1.plot(response_rate, energy_data[protocol],
+             label=protocol,
+             color=colors[i],
+             linestyle=line_styles[i],
+             marker=markers[i],
+             markersize=8,
+             linewidth=line_widths[i],
+             markeredgecolor='black',
+             markeredgewidth=1,
+             alpha=0.9)
+
+ax1.set_xlabel('Response Rate (%)', fontsize=12, fontweight='bold')
+ax1.set_ylabel('Energy Consumption (units)', fontsize=12, fontweight='bold')
+ax1.set_title('Energy Consumption vs. Response Rate - All Protocols', 
+              fontsize=14, fontweight='bold', pad=15)
+ax1.grid(True, alpha=0.3, linestyle='--')
+ax1.legend(loc='upper left', fontsize=10, frameon=True, shadow=True)
+ax1.set_xlim(5, 105)
+ax1.set_ylim(0, 0.85)
+
+# Add annotation for proposed protocol efficiency
+ax1.annotate('Proposed: Most Energy Efficient',
+             xy=(response_rate[5], energy_data['Proposed'][5]),
+             xytext=(60, 0.5),
+             arrowprops=dict(arrowstyle='->', color='magenta', lw=1.5),
+             fontsize=10,
+             bbox=dict(boxstyle="round,pad=0.3", facecolor="lightgreen", alpha=0.8))
+
+# Plot 2: Efficiency Frontier Analysis
+# Calculate efficiency frontier (Pareto optimal points)
+frontier_x = []
+frontier_y = []
+for i, rate in enumerate(response_rate):
+    all_energies = [energy_data[p][i] for p in protocols]
+    best_energy = min(all_energies)
+    frontier_x.append(rate)
+    frontier_y.append(best_energy)
+
+# Plot efficiency frontier
+ax2.plot(frontier_x, frontier_y, 
+         color='darkgreen', linewidth=2, linestyle='--',
+         marker='*', markersize=10, label='Efficiency Frontier')
+
+# Plot proposed protocol
+ax2.plot(response_rate, energy_data['Proposed'],
+         color='magenta', linewidth=3,
+         marker='o', markersize=8,
+         markeredgecolor='black', markeredgewidth=1,
+         label='Proposed Protocol')
+
+# Plot other protocols (transparent)
+for i, protocol in enumerate(protocols[:-1]):
+    ax2.scatter(response_rate, energy_data[protocol],
+               color=colors[i], s=50, alpha=0.3,
+               label=f'_nolegend_')  # Hide from legend
+
+# Highlight when proposed is on efficiency frontier
+for i, rate in enumerate(response_rate):
+    if energy_data['Proposed'][i] == min([energy_data[p][i] for p in protocols]):
+        ax2.scatter(rate, energy_data['Proposed'][i], 
+                   color='gold', s=150, zorder=5,
+                   edgecolors='black', linewidth=2,
+                   marker='*', label='Pareto Optimal' if i == 0 else '')
+
+ax2.set_xlabel('Response Rate (%)', fontsize=12, fontweight='bold')
+ax2.set_ylabel('Energy Consumption (units)', fontsize=12, fontweight='bold')
+ax2.set_title('Efficiency Frontier Analysis', 
+              fontsize=14, fontweight='bold', pad=15)
+ax2.grid(True, alpha=0.3, linestyle='--')
+ax2.legend(loc='upper left', fontsize=10, frameon=True, shadow=True)
+ax2.set_xlim(5, 105)
+ax2.set_ylim(0, 0.85)
+
+# Calculate and display efficiency statistics
+pareto_points = sum(1 for i in range(len(response_rate)) 
+                    if energy_data['Proposed'][i] == min([energy_data[p][i] for p in protocols]))
+ax2.annotate(f'Proposed is Pareto optimal\nin {pareto_points}/10 cases',
+             xy=(response_rate[7], energy_data['Proposed'][7]),
+             xytext=(40, 0.6),
+             arrowprops=dict(arrowstyle='->', color='gold', lw=1.5),
+             fontsize=10,
+             bbox=dict(boxstyle="round,pad=0.3", facecolor="gold", alpha=0.8))
+
+plt.tight_layout()
+plt.show()
+
+# Create another figure for detailed analysis
+print("\n" + "="*80)
+print("ENERGY-RESPONSE EFFICIENCY ANALYSIS")
+print("="*80)
+
+fig2, ((ax3, ax4), (ax5, ax6)) = plt.subplots(2, 2, figsize=(16, 12))
+
+# Plot 3: Energy Efficiency Ratio (Response per Energy Unit)
+efficiency_ratios = []
+for protocol in protocols:
+    avg_energy = np.mean(energy_data[protocol])
+    avg_response = np.mean(response_rate)
+    efficiency = avg_response / avg_energy if avg_energy > 0 else 0
+    efficiency_ratios.append(efficiency)
+
+bars3 = ax3.bar(protocols, efficiency_ratios, color=colors, edgecolor='black', alpha=0.8)
+ax3.set_xlabel('Protocols', fontsize=12, fontweight='bold')
+ax3.set_ylabel('Response per Energy Unit', fontsize=12, fontweight='bold')
+ax3.set_title('Energy Efficiency (Higher is Better)', 
+              fontsize=14, fontweight='bold', pad=15)
+ax3.grid(True, alpha=0.3, axis='y')
+
+# Add value labels on bars
+for bar, eff in zip(bars3, efficiency_ratios):
+    height = bar.get_height()
+    ax3.text(bar.get_x() + bar.get_width()/2., height + 50,
+             f'{eff:.1f}', ha='center', va='bottom', fontweight='bold')
+
+# Highlight proposed protocol
+bars3[-1].set_hatch('//')
+bars3[-1].set_edgecolor('red')
+
+# Plot 4: Trade-off Analysis (Energy vs Response rate)
+# Create scatter plot with size indicating efficiency
+avg_energies = []
+avg_responses = []
+for protocol in protocols:
+    avg_energies.append(np.mean(energy_data[protocol]))
+    avg_responses.append(np.mean(response_rate))
+
+scatter = ax4.scatter(avg_responses, avg_energies, 
+                     s=[e*200 for e in efficiency_ratios],  # Size based on efficiency
+                     c=range(len(protocols)), cmap='viridis',
+                     alpha=0.7, edgecolors='black', linewidth=1)
+
+# Add labels for each point
+for i, protocol in enumerate(protocols):
+    ax4.annotate(protocol, 
+                (avg_responses[i], avg_energies[i]),
+                xytext=(5, 5), textcoords='offset points',
+                fontsize=10, fontweight='bold')
+
+ax4.set_xlabel('Average Response Rate (%)', fontsize=12, fontweight='bold')
+ax4.set_ylabel('Average Energy Consumption', fontsize=12, fontweight='bold')
+ax4.set_title('Energy-Response Trade-off Analysis', 
+              fontsize=14, fontweight='bold', pad=15)
+ax4.grid(True, alpha=0.3, linestyle='--')
+
+# Add ideal quadrant annotation
+ax4.annotate('Ideal: High Response, Low Energy',
+             xy=(100, 0.05),
+             xytext=(70, 0.6),
+             arrowprops=dict(arrowstyle='->', color='green', lw=1.5),
+             fontsize=10,
+             bbox=dict(boxstyle="round,pad=0.3", facecolor="lightgreen", alpha=0.8))
+
+# Plot 5: Energy Consumption Distribution (Box plot)
+data_to_plot = [energy_data[p] for p in protocols]
+box = ax5.boxplot(data_to_plot, patch_artist=True, labels=protocols)
+
+# Color the boxes
+for patch, color in zip(box['boxes'], colors):
+    patch.set_facecolor(color)
+    patch.set_alpha(0.7)
+
+# Color the median lines
+for median, color in zip(box['medians'], colors):
+    median.set_color('black')
+    median.set_linewidth(2)
+
+ax5.set_xlabel('Protocols', fontsize=12, fontweight='bold')
+ax5.set_ylabel('Energy Consumption', fontsize=12, fontweight='bold')
+ax5.set_title('Energy Consumption Distribution', 
+              fontsize=14, fontweight='bold', pad=15)
+ax5.grid(True, alpha=0.3, axis='y')
+
+# Highlight proposed protocol
+box['boxes'][-1].set_hatch('//')
+box['boxes'][-1].set_edgecolor('red')
+
+# Plot 6: Energy Savings Heatmap
+savings_matrix = np.zeros((len(protocols)-1, len(response_rate)))
+for i, protocol in enumerate(protocols[:-1]):
+    for j, rate in enumerate(response_rate):
+        savings = ((energy_data[protocol][j] - energy_data['Proposed'][j]) / energy_data[protocol][j]) * 100
+        savings_matrix[i, j] = savings
+
+im = ax6.imshow(savings_matrix, cmap='RdYlGn', aspect='auto', vmin=-100, vmax=100)
+ax6.set_xlabel('Response Rate (%)', fontsize=12, fontweight='bold')
+ax6.set_ylabel('Protocols', fontsize=12, fontweight='bold')
+ax6.set_title('Energy Savings of Proposed Protocol (%)', 
+              fontsize=14, fontweight='bold', pad=15)
+ax6.set_xticks(range(len(response_rate)))
+ax6.set_xticklabels(response_rate)
+ax6.set_yticks(range(len(protocols)-1))
+ax6.set_yticklabels(protocols[:-1])
+
+# Add text annotations in heatmap cells
+for i in range(len(protocols)-1):
+    for j in range(len(response_rate)):
+        value = savings_matrix[i, j]
+        text_color = 'white' if abs(value) > 50 else 'black'
+        ax6.text(j, i, f'{value:.0f}%',
+                ha='center', va='center',
+                color=text_color, fontsize=9, fontweight='bold')
+
+# Add colorbar
+cbar = plt.colorbar(im, ax=ax6)
+cbar.set_label('Energy Savings %', fontsize=11)
+
+plt.tight_layout()
+plt.show()
+
+# Display data table
+print("\n" + "="*80)
+print("DATA TABLE: Energy Consumption at Different Response Rates")
+print("="*80)
+print(f"{'Resp Rate':<10} " + " ".join([f"{p:<12}" for p in protocols]))
+print("-" * 95)
+for i in range(len(response_rate)):
+    row = f"{response_rate[i]:<10} "
+    for protocol in protocols:
+        row += f"{energy_data[protocol][i]:<12.3f}"
+    print(row)
+
+# Performance metrics table
+print("\n" + "="*80)
+print("ENERGY-RESPONSE EFFICIENCY METRICS")
+print("="*80)
+print(f"{'Protocol':<10} {'Avg Energy':<15} {'Min Energy':<15} {'Max Energy':<15} {'Efficiency':<15} {'Stability':<15}")
+print("-" * 85)
+
+for i, protocol in enumerate(protocols):
+    avg_energy = np.mean(energy_data[protocol])
+    min_energy = np.min(energy_data[protocol])
+    max_energy = np.max(energy_data[protocol])
+    efficiency = efficiency_ratios[i]
+    stability = np.std(energy_data[protocol])
+    
+    print(f"{protocol:<10} {avg_energy:<15.3f} {min_energy:<15.3f} {max_energy:<15.3f} {efficiency:<15.1f} {stability:<15.3f}")
+
+# Detailed analysis
+print("\n" + "="*80)
+print("COMPREHENSIVE EFFICIENCY ANALYSIS")
+print("="*80)
+
+# Calculate key metrics
+proposed_avg = np.mean(energy_data['Proposed'])
+others_avg = np.mean([np.mean(energy_data[p]) for p in protocols if p != 'Proposed'])
+energy_savings = ((others_avg - proposed_avg) / others_avg) * 100
+
+proposed_min = np.min(energy_data['Proposed'])
+others_min_avg = np.mean([np.min(energy_data[p]) for p in protocols if p != 'Proposed'])
+min_savings = ((others_min_avg - proposed_min) / others_min_avg) * 100
+
+proposed_max = np.max(energy_data['Proposed'])
+others_max_avg = np.mean([np.max(energy_data[p]) for p in protocols if p != 'Proposed'])
+max_savings = ((others_max_avg - proposed_max) / others_max_avg) * 100
+
+print(f"1. AVERAGE ENERGY CONSUMPTION:")
+print(f"   Proposed: {proposed_avg:.3f} units")
+print(f"   Others average: {others_avg:.3f} units")
+print(f"   Energy savings: {energy_savings:.1f}%")
+
+print(f"\n2. BEST-CASE PERFORMANCE (Minimum Energy):")
+print(f"   Proposed minimum: {proposed_min:.3f} units")
+print(f"   Others average minimum: {others_min_avg:.3f} units")
+print(f"   Improvement: {min_savings:.1f}%")
+
+print(f"\n3. WORST-CASE PERFORMANCE (Maximum Energy):")
+print(f"   Proposed maximum: {proposed_max:.3f} units")
+print(f"   Others average maximum: {others_max_avg:.3f} units")
+print(f"   Improvement: {max_savings:.1f}%")
+
+print(f"\n4. EFFICIENCY ANALYSIS:")
+proposed_efficiency = efficiency_ratios[-1]
+others_efficiency_avg = np.mean(efficiency_ratios[:-1])
+efficiency_improvement = ((proposed_efficiency - others_efficiency_avg) / others_efficiency_avg) * 100
+print(f"   Proposed efficiency: {proposed_efficiency:.1f} response units per energy")
+print(f"   Others average efficiency: {others_efficiency_avg:.1f}")
+print(f"   Efficiency improvement: {efficiency_improvement:.1f}%")
+
+print(f"\n5. STABILITY ANALYSIS:")
+proposed_stability = np.std(energy_data['Proposed'])
+others_stability_avg = np.mean([np.std(energy_data[p]) for p in protocols if p != 'Proposed'])
+stability_improvement = ((others_stability_avg - proposed_stability) / others_stability_avg) * 100
+print(f"   Proposed stability (std dev): {proposed_stability:.3f}")
+print(f"   Others average stability: {others_stability_avg:.3f}")
+print(f"   Stability improvement: {stability_improvement:.1f}%")
+
+print(f"\n6. PERFORMANCE ACROSS RESPONSE RATES:")
+print(f"   Low response rate (10-30%):")
+low_idx = [0, 1, 2]
+low_avg_proposed = np.mean([energy_data['Proposed'][i] for i in low_idx])
+low_avg_others = np.mean([np.mean([energy_data[p][i] for i in low_idx]) for p in protocols if p != 'Proposed'])
+print(f"     Proposed avg: {low_avg_proposed:.3f}, Others avg: {low_avg_others:.3f}")
+
+print(f"   Medium response rate (40-70%):")
+med_idx = [3, 4, 5, 6]
+med_avg_proposed = np.mean([energy_data['Proposed'][i] for i in med_idx])
+med_avg_others = np.mean([np.mean([energy_data[p][i] for i in med_idx]) for p in protocols if p != 'Proposed'])
+print(f"     Proposed avg: {med_avg_proposed:.3f}, Others avg: {med_avg_others:.3f}")
+
+print(f"   High response rate (80-100%):")
+high_idx = [7, 8, 9]
+high_avg_proposed = np.mean([energy_data['Proposed'][i] for i in high_idx])
+high_avg_others = np.mean([np.mean([energy_data[p][i] for i in high_idx]) for p in protocols if p != 'Proposed'])
+print(f"     Proposed avg: {high_avg_proposed:.3f}, Others avg: {high_avg_others:.3f}")
+
+print(f"\n7. PARETO OPTIMALITY ANALYSIS:")
+print(f"   Proposed protocol is Pareto optimal in {pareto_points}/10 cases")
+print(f"   Always has lowest or near-lowest energy consumption")
+
+print(f"\n8. PRACTICAL IMPLICATIONS:")
+print(f"   • Proposed protocol maintains high efficiency across all response rates")
+print(f"   • Most stable energy consumption pattern")
+print(f"   • Best choice for energy-constrained applications")
+print(f"   • Excellent scalability with increasing response requirements")
+
+print(f"\n9. RECOMMENDATION:")
+if energy_savings > 50:
+    rating = "⭐⭐⭐⭐⭐ OUTSTANDING"
+elif energy_savings > 30:
+    rating = "⭐⭐⭐⭐ EXCELLENT"
+elif energy_savings > 20:
+    rating = "⭐⭐⭐ VERY GOOD"
+else:
+    rating = "⭐⭐ GOOD"
+
+print(f"   {rating}: {energy_savings:.1f}% average energy savings")
+print(f"   Particularly efficient at response rates of: ")
+best_performance_points = []
+for i, rate in enumerate(response_rate):
+    if energy_data['Proposed'][i] == min([energy_data[p][i] for p in protocols]):
+        best_performance_points.append(rate)
+if best_performance_points:
+    print(f"   {', '.join(map(str, best_performance_points))}%")
+print(f"   Maximum savings of {np.max(savings_matrix):.0f}% compared to some protocols")

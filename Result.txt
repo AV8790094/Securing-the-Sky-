@@ -1,0 +1,37 @@
+-- Process 1-- Query not attacker(sk_od[]) in process 1
+Translating the process into Horn clauses...
+Completing...
+Starting query not attacker(sk_od[])
+RESULT not attacker(sk_od[]) is true.
+-- Query not attacker(sk_dri[]) in process 1
+Translating the process into Horn clauses...
+Completing...
+Starting query not attacker(sk_dri[])
+RESULT not attacker(sk_dri[]) is true.
+-- Query not attacker(sk_drj[]) in process 1
+Translating the process into Horn clauses...
+Completing...
+Starting query not attacker(sk_drj[])
+RESULT not attacker(sk_drj[]) is true.
+-- Query inj-event(UserAuth(id)) ==> inj-event(UserStart(id)) in process 1
+Translating the process into Horn clauses...
+Completing...
+Starting query inj-event(UserAuth(id)) ==> inj-event(UserStart(id))
+goal reachable: attacker(b3_new_2) && attacker(b3star_2) && attacker(n3star_verify_2) && attacker(b2_new_2) && attacker(b2star_2) && attacker(n2star_verify_2) && attacker(b1_new_2) && attacker(b1star_2) && attacker(n1star_verify_2) -> inj-event(UserAuth(id_drj[]),@occ92_1)
+Abbreviations:
+@occ92_1 = @occ92[n3star_verify_1 = n3star_verify_2,b3star_1 = b3star_2,b3_new_1 = b3_new_2,n2star_verify_1 = n2star_verify_2,b2star_1 = b2star_2,b2_new_1 = b2_new_2,n1star_verify_1 = n1star_verify_2,b1star_1 = b1star_2,b1_new_1 = b1_new_2]
+RESULT inj-event(UserAuth(id)) ==> inj-event(UserStart(id)) is false.
+RESULT (even event(UserAuth(id)) ==> event(UserStart(id)) is false.)
+
+--------------------------------------------------------------
+Verification summary:
+
+Query not attacker(sk_od[]) is true.
+
+Query not attacker(sk_dri[]) is true.
+
+Query not attacker(sk_drj[]) is true.
+
+Query inj-event(UserAuth(id)) ==> inj-event(UserStart(id)) is false.
+
+--------------------------------------------------------------

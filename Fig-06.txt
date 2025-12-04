@@ -1,0 +1,110 @@
+import matplotlib.pyplot as plt
+import numpy as np
+
+# Data
+protocols = ['[23]', '[25]', '[27]', '[43]', '[44]', '[45]', 'Proposed']
+communication_cost = [7254, 5650, 6224, 6072, 7480, 8780, 6048]
+computation_cost = [43.92, 27.12, 35.18, 111.87, 341.9, 91.7, 12.88]
+
+# Create figure and axis
+fig, ax1 = plt.subplots(figsize=(12, 7))
+
+# Set positions for bars
+x = np.arange(len(protocols))
+width = 0.35
+
+# Create bars
+bars1 = ax1.bar(x - width/2, communication_cost, width, label='Communication Cost (bits)', 
+                color='skyblue', edgecolor='black')
+bars2 = ax1.bar(x + width/2, computation_cost, width, label='Computation Cost (ms)', 
+                color='lightcoral', edgecolor='black')
+
+# Add labels, title and custom x-axis tick labels
+ax1.set_xlabel('Protocols', fontsize=14, fontweight='bold')
+ax1.set_ylabel('Communication Cost (bits)', fontsize=14, fontweight='bold')
+ax1.set_title('Comparison of Protocols: Communication vs Computation Costs', 
+              fontsize=16, fontweight='bold', pad=20)
+ax1.set_xticks(x)
+ax1.set_xticklabels(protocols, fontsize=12)
+
+# Create second y-axis for computation cost
+ax2 = ax1.twinx()
+ax2.set_ylabel('Computation Cost (ms)', fontsize=14, fontweight='bold', color='darkred')
+ax2.tick_params(axis='y', labelcolor='darkred')
+
+# Add value labels on top of bars
+def autolabel(bars, ax, offset=0):
+    """Attach a text label above each bar, displaying its height."""
+    for bar in bars:
+        height = bar.get_height()
+        ax.annotate(f'{height:.2f}' if height < 100 else f'{int(height)}',
+                    xy=(bar.get_x() + bar.get_width() / 2, height),
+                    xytext=(0, 3),  # 3 points vertical offset
+                    textcoords="offset points",
+                    ha='center', va='bottom',
+                    fontsize=10, fontweight='bold')
+
+autolabel(bars1, ax1)
+autolabel(bars2, ax2)
+
+# Add grid
+ax1.grid(True, axis='y', alpha=0.3, linestyle='--')
+
+# Add legend
+ax1.legend(loc='upper left', fontsize=12)
+ax2.legend([bars2], ['Computation Cost (ms)'], loc='upper right', fontsize=12)
+
+# Adjust layout
+plt.tight_layout()
+plt.show()
+
+# Alternative: Simple grouped bar chart without dual axis
+print("\n" + "="*80)
+print("ALTERNATIVE SIMPLE GROUPED BAR CHART (normalized for comparison):")
+print("="*80)
+
+# Normalize data for better comparison
+comm_normalized = [c/1000 for c in communication_cost]  # Convert to kilobits
+comp_normalized = computation_cost
+
+fig2, ax3 = plt.subplots(figsize=(12, 7))
+
+bars3 = ax3.bar(x - width/2, comm_normalized, width, label='Communication Cost (kbits)', 
+                color='skyblue', edgecolor='black', alpha=0.8)
+bars4 = ax3.bar(x + width/2, comp_normalized, width, label='Computation Cost (ms)', 
+                color='lightgreen', edgecolor='black', alpha=0.8)
+
+# Add labels and title
+ax3.set_xlabel('Protocols', fontsize=14, fontweight='bold')
+ax3.set_ylabel('Cost Values', fontsize=14, fontweight='bold')
+ax3.set_title('Protocols Comparison (Communication in kbits, Computation in ms)', 
+              fontsize=16, fontweight='bold', pad=20)
+ax3.set_xticks(x)
+ax3.set_xticklabels(protocols, fontsize=12)
+
+# Add value labels
+for bars in [bars3, bars4]:
+    for bar in bars:
+        height = bar.get_height()
+        ax3.annotate(f'{height:.2f}',
+                    xy=(bar.get_x() + bar.get_width() / 2, height),
+                    xytext=(0, 3),
+                    textcoords="offset points",
+                    ha='center', va='bottom',
+                    fontsize=9, fontweight='bold')
+
+# Add grid and legend
+ax3.grid(True, axis='y', alpha=0.3, linestyle='--')
+ax3.legend(loc='upper left', fontsize=12)
+
+plt.tight_layout()
+plt.show()
+
+# Display the table
+print("\n" + "="*80)
+print("ORIGINAL DATA TABLE:")
+print("="*80)
+print(f"{'Protocol':<10} {'Communication Cost (bits)':<25} {'Computation Cost (ms)':<20}")
+print("-" * 60)
+for i in range(len(protocols)):
+    print(f"{protocols[i]:<10} {communication_cost[i]:<25} {computation_cost[i]:<20.2f}")

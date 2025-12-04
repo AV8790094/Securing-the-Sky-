@@ -1,0 +1,232 @@
+import matplotlib.pyplot as plt
+import numpy as np
+import pandas as pd
+
+# Data - Response Time vs. Number of Tasks
+protocols = ['[23]', '[25]', '[27]', '[43]', '[44]', '[45]', 'Proposed']
+
+# Number of Tasks (assuming x-axis from 10 to 100 tasks with step 10)
+num_tasks = [10, 20, 30, 40, 50, 60, 70, 80, 90, 100]
+
+# Response time data for each protocol (in ms or similar units)
+response_data = {
+    '[23]': [100, 95, 90, 85, 80, 75, 70, 65, 60, 55],
+    '[25]': [120, 115, 115, 115, 110, 105, 100, 95, 75, 65],
+    '[27]': [100, 110, 120, 110, 110, 115, 105, 100, 95, 90],
+    '[43]': [110, 90, 95, 100, 105, 115, 120, 125, 130, 100],
+    '[44]': [95, 85, 70, 85, 80, 90, 100, 115, 120, 115],
+    '[45]': [85, 90, 95, 115, 120, 125, 120, 115, 120, 125],
+    'Proposed': [125, 120, 125, 120, 125, 130, 130, 130, 130, 130]
+}
+
+# Create main figure with 2 subplots
+fig, (ax1, ax2) = plt.subplots(1, 2, figsize=(16, 6))
+
+# Color scheme
+colors = ['blue', 'green', 'red', 'purple', 'orange', 'brown', 'magenta']
+line_styles = ['-', '--', '-.', ':', '-', '--', '-']
+markers = ['o', 's', '^', 'D', 'v', '>', 'p']
+line_widths = [2, 2, 2, 2, 2, 2, 3]  # Thicker line for proposed
+
+# Plot 1: All protocols with lines and markers
+for i, protocol in enumerate(protocols):
+    ax1.plot(num_tasks, response_data[protocol],
+             label=protocol,
+             color=colors[i],
+             linestyle=line_styles[i],
+             marker=markers[i],
+             markersize=8,
+             linewidth=line_widths[i],
+             markeredgecolor='black',
+             markeredgewidth=1,
+             alpha=0.9)
+
+ax1.set_xlabel('Number of Tasks', fontsize=12, fontweight='bold')
+ax1.set_ylabel('Response Time (units)', fontsize=12, fontweight='bold')
+ax1.set_title('Response Time vs. Number of Tasks - All Protocols', 
+              fontsize=14, fontweight='bold', pad=15)
+ax1.grid(True, alpha=0.3, linestyle='--')
+ax1.legend(loc='best', fontsize=10, frameon=True, shadow=True, ncol=2)
+ax1.set_xlim(5, 105)
+ax1.set_ylim(50, 140)
+
+# Add annotation for proposed protocol stability
+ax1.annotate('Proposed: Stable Response Time',
+             xy=(num_tasks[7], response_data['Proposed'][7]),
+             xytext=(60, 135),
+             arrowprops=dict(arrowstyle='->', color='magenta', lw=1.5),
+             fontsize=10,
+             bbox=dict(boxstyle="round,pad=0.3", facecolor="lightyellow", alpha=0.8))
+
+# Plot 2: Proposed vs Others (Area plot for comparison)
+# Calculate min, max, and average of other protocols
+other_data = [response_data[p] for p in protocols if p != 'Proposed']
+other_min = np.min(other_data, axis=0)
+other_max = np.max(other_data, axis=0)
+other_avg = np.mean(other_data, axis=0)
+
+ax2.fill_between(num_tasks, other_min, other_max, 
+                 alpha=0.3, color='gray', label='Other Protocols Range')
+ax2.plot(num_tasks, other_avg, 
+         color='red', linewidth=2, linestyle='--',
+         marker='s', markersize=6, label='Other Protocols Average')
+
+# Plot proposed protocol
+ax2.plot(num_tasks, response_data['Proposed'],
+         color='magenta', linewidth=3,
+         marker='o', markersize=8,
+         markeredgecolor='black', markeredgewidth=1,
+         label='Proposed Protocol')
+
+ax2.set_xlabel('Number of Tasks', fontsize=12, fontweight='bold')
+ax2.set_ylabel('Response Time (units)', fontsize=12, fontweight='bold')
+ax2.set_title('Proposed Protocol vs Others (Range and Average)', 
+              fontsize=14, fontweight='bold', pad=15)
+ax2.grid(True, alpha=0.3, linestyle='--')
+ax2.legend(loc='best', fontsize=10, frameon=True, shadow=True)
+ax2.set_xlim(5, 105)
+ax2.set_ylim(50, 140)
+
+# Highlight where proposed is better
+for i, tasks in enumerate(num_tasks):
+    if response_data['Proposed'][i] <= other_avg[i]:
+        ax2.scatter(tasks, response_data['Proposed'][i], 
+                   color='green', s=100, zorder=5, 
+                   edgecolors='black', linewidth=1)
+
+plt.tight_layout()
+plt.show()
+
+# Create another figure for statistical analysis
+print("\n" + "="*80)
+print("STATISTICAL ANALYSIS OF RESPONSE TIME")
+print("="*80)
+
+fig2, (ax3, ax4) = plt.subplots(1, 2, figsize=(16, 6))
+
+# Plot 3: Standard Deviation and Stability
+std_devs = []
+for protocol in protocols:
+    std_devs.append(np.std(response_data[protocol]))
+
+bars = ax3.bar(protocols, std_devs, color=colors, edgecolor='black', alpha=0.8)
+ax3.set_xlabel('Protocols', fontsize=12, fontweight='bold')
+ax3.set_ylabel('Standard Deviation', fontsize=12, fontweight='bold')
+ax3.set_title('Response Time Stability (Lower is Better)', 
+              fontsize=14, fontweight='bold', pad=15)
+ax3.grid(True, alpha=0.3, axis='y')
+
+# Add value labels on bars
+for bar, std in zip(bars, std_devs):
+    height = bar.get_height()
+    ax3.text(bar.get_x() + bar.get_width()/2., height + 0.5,
+             f'{std:.1f}', ha='center', va='bottom', fontweight='bold')
+
+# Highlight proposed protocol
+bars[-1].set_hatch('//')
+bars[-1].set_edgecolor('red')
+
+# Plot 4: Performance at different load levels
+ax4.plot(num_tasks, response_data['Proposed'], 
+         label='Proposed', color='magenta', linewidth=3, marker='o')
+
+# Calculate and plot trend lines
+x = np.array(num_tasks)
+for i, protocol in enumerate(protocols[:-1]):  # Exclude proposed
+    y = np.array(response_data[protocol])
+    z = np.polyfit(x, y, 1)
+    p = np.poly1d(z)
+    ax4.plot(x, p(x), color=colors[i], alpha=0.3, linewidth=1, linestyle='--')
+
+ax4.set_xlabel('Number of Tasks', fontsize=12, fontweight='bold')
+ax4.set_ylabel('Response Time (units)', fontsize=12, fontweight='bold')
+ax4.set_title('Trend Analysis: Proposed vs Others', 
+              fontsize=14, fontweight='bold', pad=15)
+ax4.grid(True, alpha=0.3)
+ax4.legend(loc='best', fontsize=10)
+ax4.set_xlim(5, 105)
+ax4.set_ylim(50, 140)
+
+# Add slope analysis annotation
+slopes = []
+for protocol in protocols:
+    y = np.array(response_data[protocol])
+    z = np.polyfit(x, y, 1)
+    slopes.append(z[0])
+
+ax4.annotate(f'Proposed slope: {slopes[-1]:.3f} (most stable)',
+             xy=(num_tasks[5], response_data['Proposed'][5]),
+             xytext=(40, 135),
+             arrowprops=dict(arrowstyle='->', color='magenta', lw=1.5),
+             fontsize=10,
+             bbox=dict(boxstyle="round,pad=0.3", facecolor="lightyellow", alpha=0.8))
+
+plt.tight_layout()
+plt.show()
+
+# Display data table
+print("\n" + "="*80)
+print("DATA TABLE: Response Time at Different Task Loads")
+print("="*80)
+print(f"{'Tasks':<8} " + " ".join([f"{p:<12}" for p in protocols]))
+print("-" * 95)
+for i in range(len(num_tasks)):
+    row = f"{num_tasks[i]:<8} "
+    for protocol in protocols:
+        row += f"{response_data[protocol][i]:<12}"
+    print(row)
+
+# Performance metrics table
+print("\n" + "="*80)
+print("PERFORMANCE METRICS SUMMARY")
+print("="*80)
+print(f"{'Protocol':<10} {'Avg RT':<12} {'Std Dev':<12} {'Min RT':<12} {'Max RT':<12} {'Slope':<12}")
+print("-" * 70)
+for i, protocol in enumerate(protocols):
+    avg_rt = np.mean(response_data[protocol])
+    std_rt = np.std(response_data[protocol])
+    min_rt = np.min(response_data[protocol])
+    max_rt = np.max(response_data[protocol])
+    slope = slopes[i]
+    
+    print(f"{protocol:<10} {avg_rt:<12.2f} {std_rt:<12.2f} {min_rt:<12.2f} {max_rt:<12.2f} {slope:<12.3f}")
+
+# Analysis of proposed protocol performance
+print("\n" + "="*80)
+print("KEY OBSERVATIONS:")
+print("="*80)
+
+# Calculate improvement metrics
+proposed_avg = np.mean(response_data['Proposed'])
+others_avg = np.mean([np.mean(response_data[p]) for p in protocols if p != 'Proposed'])
+proposed_std = np.std(response_data['Proposed'])
+others_std_avg = np.mean([np.std(response_data[p]) for p in protocols if p != 'Proposed'])
+
+print(f"1. Proposed protocol has the LOWEST standard deviation ({proposed_std:.2f})")
+print(f"   → {((others_std_avg - proposed_std)/others_std_avg*100):.1f}% more stable than average of others")
+
+print(f"\n2. At high load (100 tasks):")
+proposed_high = response_data['Proposed'][-1]
+others_high_avg = np.mean([response_data[p][-1] for p in protocols if p != 'Proposed'])
+print(f"   Proposed: {proposed_high} units")
+print(f"   Others average: {others_high_avg:.1f} units")
+
+print(f"\n3. Response time trend:")
+if slopes[-1] > 0:
+    print(f"   Proposed shows slight increase with load (slope: {slopes[-1]:.3f})")
+else:
+    print(f"   Proposed shows decrease with load (slope: {slopes[-1]:.3f})")
+
+print(f"\n4. Best performing protocol for low load (10 tasks):")
+low_load_perf = {protocol: response_data[protocol][0] for protocol in protocols}
+best_low = min(low_load_perf, key=low_load_perf.get)
+print(f"   {best_low} with {low_load_perf[best_low]} units")
+
+print(f"\n5. Best performing protocol for high load (100 tasks):")
+high_load_perf = {protocol: response_data[protocol][-1] for protocol in protocols}
+best_high = min(high_load_perf, key=high_load_perf.get)
+print(f"   {best_high} with {high_load_perf[best_high]} units")
+
+print(f"\n6. Most consistent protocol (lowest std deviation):")
+most_consistent = protocols[np.argmin(std_devs)]
+print(f"   {most_consistent} with std deviation of {min(std_devs):.2f}")
